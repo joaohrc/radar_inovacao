@@ -28,7 +28,7 @@ PASTA_DOCS = PASTA / "documentos"
 INDICE = PASTA_DOCS / "_indice.csv"
 COLS_INDICE = ["id", "arquivo", "url", "status", "bytes", "baixado_em"]
 LIMITE_BYTES = 60 * 1024 * 1024
-UA = "Mozilla/5.0 (RadarEditais CIT SENAI-FIEMG; +https://www.fiemg.com.br)"
+UA = "Mozilla/5.0 (RadarEditais SENAI Inovacao e Tecnologia MG; +https://www.fiemg.com.br)"
 
 
 def _slug(txt: str) -> str:

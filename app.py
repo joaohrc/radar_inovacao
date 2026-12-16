@@ -1,4 +1,4 @@
-"""Radar de Editais – ISI-MLE (CIT SENAI/FIEMG)
+"""Radar de Editais – SENAI Inovação e Tecnologia (MG)
 
 Dashboard em Streamlit (visual "Claro executivo").
 - dados/editais.csv        → base de editais, substituída toda semana pela rotina do Claude
@@ -126,6 +126,20 @@ def esc(v) -> str:
     return html.escape("" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v))
 
 
+def _limpar(chave: str):
+    """Callback dos botões ✕: apaga o texto do campo de busca."""
+    st.session_state[chave] = ""
+
+
+def campo_busca(rotulo: str, chave: str, **kw) -> str:
+    """Campo de texto com um botão ✕ ao lado para limpar."""
+    c1, c2 = st.columns([6, 1], vertical_alignment="bottom", gap="small")
+    valor = c1.text_input(rotulo, key=chave, **kw)
+    c2.button("", icon=":material/close:", key=f"limpar_{chave}", on_click=_limpar, args=(chave,), help="Limpar busca",
+              disabled=not st.session_state.get(chave), width="stretch")
+    return valor
+
+
 def html_bloco(conteudo: str):
     st.markdown(conteudo, unsafe_allow_html=True)
 
@@ -141,6 +155,7 @@ def carregar(caminho: Path, hoje: date) -> pd.DataFrame:
         df[c] = pd.to_datetime(df[c], errors="coerce")
     for c in ["valor_global", "valor_min_projeto", "valor_max_projeto"]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
+    df["area"] = df["area"].replace({"Núcleo": "Materiais"})   # nome antigo da área (até 16/12/2026)
     df["nota"] = pd.to_numeric(df["nota"], errors="coerce").fillna(0).astype(int)
     df["nota_txt"] = df["nota"].map(ROTULO_NOTA).fillna("0")
 
@@ -257,7 +272,7 @@ def chip_situacao(s: str) -> str:
 def topo(ultima: pd.Timestamp):
     data = f"{ultima:%d/%m/%Y}" if pd.notna(ultima) else "—"
     html_bloco(f"""<div class='rd-topo'>{LOGO}<div><div class='rd-nome'>Radar de Editais</div>
-<div class='rd-sub'>ISI-MLE · CIT SENAI/FIEMG</div></div>
+<div class='rd-sub'>SENAI Inovação e Tecnologia (MG)</div></div>
 <div class='rd-data'>Base atualizada em {data}</div></div>""")
 
 
@@ -268,7 +283,7 @@ def saudacao(f: pd.DataFrame):
     n_7 = int((f["dias_marco"].between(0, 7) & f["status"].isin(["aberto", "fluxo contínuo", "anunciado"])).sum())
     partes = [f"{n_novos} edital(is) novo(s) nesta rodada" if n_novos else "Nenhum edital novo nesta rodada",
               f"{n_7} marco(s) nos próximos 7 dias" if n_7 else "nenhum marco nos próximos 7 dias"]
-    html_bloco(f"<div class='rd-saud'><h1>{oi}, equipe</h1><p>{' · '.join(partes)}</p></div>")
+    html_bloco(f"<div class='rd-saud'><h1>{oi}, equipe!</h1><p>{' · '.join(partes)}</p></div>")
 
 
 def kpis(f: pd.DataFrame):
@@ -291,7 +306,7 @@ def kpis(f: pd.DataFrame):
     cards = [
         ("", "Abertos com prazo", len(abertos), f"+{novos_abertos} novo(s) na rodada" if novos_abertos else "sem novos"),
         ("alerta" if len(urg) else "", f"Marcos em {URGENTE_DIAS} dias", len(urg), urg_det),
-        ("", "Nota 3 ativos", len(n3), f"{int((n3['area'] == 'Núcleo').sum())} na área-núcleo"),
+        ("", "Nota 3 ativos", len(n3), f"{int((n3['area'] == 'Materiais').sum())} em Materiais"),
         ("", "Em preparo (equipe)", len(prep), nomes_prep),
         ("", "Valor global aberto", valor, f"{com_valor} edital(is) com valor"),
     ]
@@ -301,11 +316,11 @@ def kpis(f: pd.DataFrame):
 
 
 def escolher_destaque(f: pd.DataFrame):
-    """Edital de destaque: novo e nota 3 (área-núcleo primeiro); senão, o nota 3 ativo com marco mais próximo."""
+    """Edital de destaque: novo e nota 3 (área Materiais primeiro); senão, o nota 3 ativo com marco mais próximo."""
     ativos = f[f["status"].isin(["aberto", "fluxo contínuo", "anunciado"]) & (f["nota"] == 3)].copy()
     if ativos.empty:
         return None
-    ativos["_nucleo"] = ativos["area"] != "Núcleo"
+    ativos["_nucleo"] = ativos["area"] != "Materiais"
     novos = ativos[ativos["novo"]]
     base = novos if not novos.empty else ativos
     return base.sort_values(["_nucleo", "dias_marco"], na_position="last").iloc[0]
@@ -509,8 +524,8 @@ def buscar_pdfs(consulta: str, dados: pd.DataFrame, n: int = 5) -> list:
 
 def painel_busca(dados: pd.DataFrame):
     st.markdown("#### 🔎 Buscar nos editais")
-    consulta = st.text_input("Palavras-chave", placeholder="ex.: hidrogênio, ICT proponente, contrapartida",
-                             key="busca_docs", help="Procura na base de editais e no texto dos PDFs baixados. "
+    consulta = campo_busca("Palavras-chave", "busca_docs", placeholder="ex.: hidrogênio, ICT proponente, contrapartida",
+                           help="Procura na base de editais e no texto dos PDFs baixados. "
                              "Busca por palavras, sem inteligência artificial e sem custo.")
     if consulta:
         achados = buscar_editais(consulta, dados)
@@ -581,7 +596,7 @@ AJUDA = {
         "- **1 – Baixa:** tema tangente ou elegibilidade incerta; só radar.\n"
         "- **0 – Descartado:** não entra na base (bolsas individuais, eventos, prêmios estudantis, "
         "editais sem PD&I, restritos a outros estados).\n\n"
-        "Editais da **área-núcleo** (metalurgia, ligas, aços especiais, siderurgia, fundição, minerais "
+        "Editais da área **Materiais** (metalurgia, ligas, aços especiais, siderurgia, fundição, minerais "
         "críticos, reciclagem de metais, manufatura aditiva metálica) ganham **+1** (máx. 3). "
         "Quando a lista de desafios não pôde ser lida, a nota é **provisória** (ver observações)."),
     "status": (
@@ -604,7 +619,7 @@ AJUDA = {
         "Deixe vazio para ver todos. Só aparecem nomes já cadastrados em algum edital."),
     "area": (
         "Área tecnológica do edital:\n\n"
-        "- **Núcleo:** metalurgia, ligas e aços especiais, superligas, siderurgia, fundição, tratamento "
+        "- **Materiais:** metalurgia, ligas e aços especiais, superligas, siderurgia, fundição, tratamento "
         "térmico, caracterização de materiais, minerais críticos (nióbio, terras raras, ímãs), mineração "
         "urbana, reciclagem de metais, manufatura aditiva metálica.\n"
         "- **Manufatura 4.0:** manufatura avançada, Indústria 4.0/5.0, transformação digital, IoT, "
@@ -635,7 +650,7 @@ with st.sidebar:
     df[CAMPOS_EDIT[1:]] = df[CAMPOS_EDIT[1:]].fillna("")
     df["sit_txt"] = df["situacao"]
 
-    busca = st.text_input("Buscar edital", placeholder="nome, órgão, ação ou anotação…", key="busca_txt",
+    busca = campo_busca("Buscar edital", "busca_txt", placeholder="nome, órgão, ação ou anotação…",
                           help=AJUDA["busca"])
     notas = st.multiselect("Nota de aderência", [3, 2, 1], default=[3, 2, 1],
                            format_func=lambda n: ROTULO_NOTA[n], help=AJUDA["nota"])

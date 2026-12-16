@@ -1,4 +1,4 @@
-# Radar de Editais – CIT SENAI/FIEMG (dashboard)
+# Radar de Editais – SENAI Inovação e Tecnologia (MG) (dashboard)
 
 Dashboard em Python (Streamlit + Plotly) com os editais monitorados pela rotina semanal, o acompanhamento interno da equipe e uma busca por palavras na base e nos PDFs oficiais.
 
@@ -6,20 +6,20 @@ Dashboard em Python (Streamlit + Plotly) com os editais monitorados pela rotina 
 
 ## O que o dashboard mostra
 Visual **"Claro executivo"** (adotado em 15/12/2026): fundo claro, azul com toque âmbar, fontes Inter e Space Grotesk.
-- **Topo:** logo do radar, nome e data da última atualização da base, seguidos de uma saudação com o número de editais novos e de marcos nos próximos 7 dias.
+- **Topo:** logo do radar, nome ("Radar de Editais – SENAI Inovação e Tecnologia (MG)") e data da última atualização da base, seguidos de uma saudação com o número de editais novos e de marcos nos próximos 7 dias.
 - **Indicadores (5 cartões):** abertos com prazo, marcos em até 21 dias (em laranja quando houver), nota 3 ativos, em preparo pela equipe e valor global dos abertos.
 - **Alerta:** lista os editais com marco próximo que ainda estão como "A avaliar".
 - **Visão geral:**
-  - **Destaque da semana:** cartão azul-escuro com o edital nota 3 mais estratégico. Prioriza os novos da rodada, depois os da área-núcleo, depois o marco mais próximo.
+  - **Destaque da semana:** cartão azul-escuro com o edital nota 3 mais estratégico. Prioriza os novos da rodada, depois os da área Materiais, depois o marco mais próximo.
   - **Próximos marcos:** os 7 marcos mais próximos, com barra de tempo restante (laranja até 21 dias).
   - **O que mudou nesta rodada:** etiquetas NOVO, MUDOU e FIM, com o texto da coluna `mudanca_semana`.
   - **Editais ativos:** tabela com chips de nota e situação interna, próximo marco e responsável. O nome do edital é link para o edital.
-  - **🔎 Buscar nos editais:** na coluna da direita. Digite palavras (ex.: *hidrogênio*, *credenciamento ANP*) e veja os editais da base que as contêm e os trechos dos PDFs onde elas aparecem, com as palavras em negrito. Logo abaixo ficam a contagem de PDFs e o botão **📥 Atualizar PDFs dos editais**.
+  - **🔎 Buscar nos editais:** na coluna da direita. Digite palavras (ex.: *hidrogênio*, *credenciamento ANP*; o botão ✕ limpa o campo) e veja os editais da base que as contêm e os trechos dos PDFs onde elas aparecem, com as palavras em negrito. Logo abaixo ficam a contagem de PDFs e o botão **📥 Atualizar PDFs dos editais**.
   - **📊 Gráficos** (recolhidos): linha do tempo dos prazos, com ◆ nos marcos intermediários; editais por fonte; valor por área; funil da equipe.
 - **Acompanhamento da equipe:** tabela editável com situação interna (A avaliar, Em negociação, Vai submeter, Submetido ou Descartado), responsável, anotações e comentários. As alterações só valem depois de clicar em **Salvar**.
 - **Todos os editais:** tabela completa, com download em CSV.
 - **Radar e encerrados:** editais anunciados e editais que já fecharam.
-- **Barra lateral:** busca por palavra e filtros (data de referência, nota, status, situação, responsável, área e fonte).
+- **Barra lateral:** busca por palavra (com botão ✕ para limpar) e filtros (data de referência, nota, status, situação, responsável, área e fonte).
 
 ### Próximo marco
 Muitos editais têm uma etapa antes do prazo final: proposta prévia, Etapa 1, abertura da chamada. A rotina registra essa etapa nas colunas `marco_data` e `marco_descricao`:
@@ -58,7 +58,7 @@ O arquivo `.streamlit/config.toml` define as cores do tema. As fontes Inter e Sp
 - Procura as palavras digitadas na base (`nome`, órgão, formato, papel do ISI, próxima ação, observações, mudança da semana, anotações e comentários da equipe) e no texto dos PDFs e TXT de `dados/documentos/`.
 - Não diferencia maiúsculas nem acentos: *hidrogenio* acha *hidrogênio*. Palavras com até 2 letras são ignoradas.
 - Mostra até 6 editais da base e os 5 trechos de PDF com mais ocorrências.
-- Tudo roda no servidor do CIT. Nenhum dado sai para serviços externos, e não há chave de API nem custo por consulta.
+- Tudo roda no servidor interno. Nenhum dado sai para serviços externos, e não há chave de API nem custo por consulta.
 
 ## Por onde começar
 1. **Testar no seu computador** (cerca de 10 minutos):
@@ -70,7 +70,7 @@ O arquivo `.streamlit/config.toml` define as cores do tema. As fontes Inter e Sp
    streamlit run app.py          # abre em http://localhost:8501
    ```
 2. **Validar com a equipe:** marque situação e responsável de alguns editais, teste a busca e ajuste o que faltar.
-3. **Pedir à TI um servidor interno.** Uma VM Linux ou Windows com Python 3.10 ou superior já basta. As opções estão em "Publicar na rede do CIT", mais abaixo.
+3. **Pedir à TI um servidor interno.** Uma VM Linux ou Windows com Python 3.10 ou superior já basta. As opções estão em "Publicar na rede interna", mais abaixo.
 4. **Combinar como o CSV semanal chega ao servidor.** As opções estão em "Atualizar os dados", mais abaixo.
 
 ## Estrutura
@@ -93,7 +93,7 @@ A rotina semanal salva a versão nova de `dados/editais.csv` e o relatório da s
 - **Manual:** baixe os arquivos do Projeto e substitua o `dados/editais.csv` no servidor. Depois, clique em **Atualizar PDFs dos editais**.
 - **Via Git:** se o app for implantado a partir de um repositório, faça commit do CSV novo. O `acompanhamento.csv` e a pasta `dados/documentos/` **não** devem ir para o repositório. Deixe-os só no servidor, ou em uma pasta de rede com backup.
 
-## Publicar na rede do CIT
+## Publicar na rede interna
 - **Servidor interno (recomendado):** rode `streamlit run app.py --server.port 8501 --server.address 0.0.0.0` como serviço (systemd ou NSSM no Windows), atrás do proxy reverso da TI. Outra opção é usar um container Docker com a pasta `dados/` montada como volume. O servidor só precisa de acesso de saída aos sites dos órgãos, para baixar os PDFs.
 - **Acesso:** o Streamlit não tem login próprio. Restrinja o acesso pela rede interna ou VPN, ou pelo proxy com autenticação AD/SSO.
 - **Atenção:** o Streamlit Community Cloud e serviços parecidos apagam arquivos gravados quando o app reinicia, o que faria o `acompanhamento.csv` e os PDFs se perderem. Para publicar fora do CIT, o acompanhamento precisaria ir para um banco de dados (SQLite em volume persistente, PostgreSQL ou uma planilha compartilhada).
@@ -103,7 +103,7 @@ A rotina semanal salva a versão nova de `dados/editais.csv` e o relatório da s
 | coluna | conteúdo |
 |---|---|
 | id | identificador fixo (não muda entre semanas). Também é o nome do PDF |
-| nome, orgao, fonte, area | identificação. `area` é um destes valores: Núcleo, Manufatura 4.0, TIC/IA, Energia, Transversal ou Outra |
+| nome, orgao, fonte, area | identificação. `area` é um destes valores: Materiais (antes chamada Núcleo), Manufatura 4.0, TIC/IA, Energia, Transversal ou Outra |
 | status | aberto, fluxo contínuo, anunciado ou encerrado |
 | abertura_prevista, prazo_submissao | datas no formato AAAA-MM-DD (vazio se não houver) |
 | valor_global, valor_min_projeto, valor_max_projeto | em R$, números inteiros (vazio = "verificar") |
