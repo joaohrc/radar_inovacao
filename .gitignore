@@ -2,3 +2,4 @@
 # Dados coletados pelo radar (gerados na VM)
 dados/*
 !dados/.gitkeep
+!dados/editais.csv
